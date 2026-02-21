@@ -1,0 +1,197 @@
+
+CREATE DATABASE Hospitaly;
+GO
+
+USE Hospitaly;
+GO
+
+
+CREATE TABLE Departments(
+    Id INT IDENTITY PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL UNIQUE
+);
+
+
+CREATE TABLE Doctors(
+    Id INT IDENTITY PRIMARY KEY,
+    FirstName NVARCHAR(MAX) NOT NULL,
+    LastName NVARCHAR(MAX) NOT NULL,
+    Salary MONEY NOT NULL,
+    Premium MONEY NOT NULL DEFAULT 0
+);
+
+
+CREATE TABLE Specializations(
+    Id INT IDENTITY PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL UNIQUE
+);
+
+
+CREATE TABLE DoctorsSpecializations(
+    Id INT IDENTITY PRIMARY KEY,
+    DoctorId INT NOT NULL,
+    SpecializationId INT NOT NULL,
+    FOREIGN KEY (DoctorId) REFERENCES Doctors(Id),
+    FOREIGN KEY (SpecializationId) REFERENCES Specializations(Id)
+);
+
+
+CREATE TABLE Sponsors(
+    Id INT IDENTITY PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL UNIQUE
+);
+
+
+CREATE TABLE Donations(
+    Id INT IDENTITY PRIMARY KEY,
+    Amount MONEY NOT NULL,
+    Date DATE NOT NULL,
+    DepartmentId INT NOT NULL,
+    SponsorId INT NOT NULL,
+    FOREIGN KEY (DepartmentId) REFERENCES Departments(Id),
+    FOREIGN KEY (SponsorId) REFERENCES Sponsors(Id)
+);
+
+
+CREATE TABLE Vacations(
+    Id INT IDENTITY PRIMARY KEY,
+    StartDate DATE NOT NULL,
+    EndDate DATE NOT NULL,
+    DoctorId INT NOT NULL,
+    FOREIGN KEY (DoctorId) REFERENCES Doctors(Id)
+);
+
+
+CREATE TABLE Wards(
+    Id INT IDENTITY PRIMARY KEY,
+    Name NVARCHAR(20) NOT NULL UNIQUE,
+    DepartmentId INT NOT NULL,
+    FOREIGN KEY (DepartmentId) REFERENCES Departments(Id)
+);
+
+
+
+INSERT INTO Departments(Name)
+VALUES ('Реанімація'), ('Хірургія'), ('Терапія');
+
+INSERT INTO Doctors(FirstName, LastName, Salary, Premium)
+VALUES
+('Олена','Іваненко',1000,200),
+('Іван','Петренко',900,0),
+('Анна','Сидоренко',800,150);
+
+INSERT INTO Specializations(Name)
+VALUES ('Серце'), ('Операції'), ('Лікування');
+
+INSERT INTO DoctorsSpecializations(DoctorId, SpecializationId)
+VALUES (1,1),(2,2),(3,3);
+
+INSERT INTO Sponsors(Name)
+VALUES ('Добродій'), ('Фонд');
+
+INSERT INTO Donations(Amount, Date, DepartmentId, SponsorId)
+VALUES
+(200000,'2025-12-01',1,1),
+(50000,'2026-01-10',2,2),
+(150000,'2026-02-01',1,1);
+
+INSERT INTO Vacations(StartDate, EndDate, DoctorId)
+VALUES ('2026-01-01','2026-01-10',2);
+
+INSERT INTO Wards(Name, DepartmentId)
+VALUES ('Палата1',1),
+       ('Палата2',2),
+       ('Палата3',1);
+
+
+
+-- 1
+SELECT FirstName + ' ' + LastName AS FullName,
+       Specializations.Name
+FROM Doctors
+JOIN DoctorsSpecializations
+ON Doctors.Id = DoctorsSpecializations.DoctorId
+JOIN Specializations
+ON Specializations.Id = DoctorsSpecializations.SpecializationId;
+
+-- 2
+SELECT LastName,
+       Salary + Premium AS TotalSalary
+FROM Doctors
+WHERE Id NOT IN
+(
+    SELECT DoctorId FROM Vacations
+);
+
+-- 3 
+SELECT Wards.Name
+FROM Wards
+JOIN Departments
+ON Wards.DepartmentId = Departments.Id
+WHERE Departments.Name = 'Реанімація';
+
+-- 4
+SELECT DISTINCT Departments.Name
+FROM Departments
+JOIN Donations
+ON Departments.Id = Donations.DepartmentId
+JOIN Sponsors
+ON Sponsors.Id = Donations.SponsorId
+WHERE Sponsors.Name = 'Добродій';
+
+-- 5 
+SELECT Departments.Name,
+       Sponsors.Name,
+       Donations.Amount,
+       Donations.Date
+FROM Donations
+JOIN Departments
+ON Departments.Id = Donations.DepartmentId
+JOIN Sponsors
+ON Sponsors.Id = Donations.SponsorId
+WHERE Donations.Date >= DATEADD(MONTH,-1,GETDATE());
+
+-- 6 
+SELECT LastName
+FROM Doctors;
+
+-- 7 
+SELECT Wards.Name,
+       Departments.Name
+FROM Doctors
+JOIN Wards ON 1=1
+JOIN Departments ON Wards.DepartmentId = Departments.Id
+WHERE FirstName='Олена'
+AND LastName='Іваненко';
+
+-- 8 
+SELECT Departments.Name,
+       Doctors.LastName
+FROM Departments
+JOIN Donations ON Departments.Id = Donations.DepartmentId
+JOIN Doctors ON 1=1
+WHERE Donations.Amount > 100000;
+
+-- 9
+SELECT DISTINCT Departments.Name
+FROM Departments
+JOIN Wards ON Departments.Id = Wards.DepartmentId
+JOIN Doctors ON Doctors.Premium = 0;
+
+-- 10 
+SELECT Name
+FROM Specializations;
+
+-- 11 
+SELECT Departments.Name
+FROM Departments
+JOIN Donations
+ON Departments.Id = Donations.DepartmentId
+WHERE Donations.Date >= DATEADD(MONTH,-6,GETDATE());
+
+-- 12 
+SELECT Departments.Name,
+       Wards.Name
+FROM Wards
+JOIN Departments
+ON Departments.Id = Wards.DepartmentId;
